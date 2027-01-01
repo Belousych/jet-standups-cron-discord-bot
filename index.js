@@ -1,7 +1,10 @@
 require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const { CronJob } = require('cron');
 const superagent = require('superagent');
-const calendar = require('./consultant2026.json');
+const calendars = {
+  2026: require('./consultant2026.json'),
+  2027: require('./consultant2027.json'),
+};
 const { gifQ, TELEGRAM_TOKEN, TELEGRAM_CHAT_ID, getDrinkGif } = require('./src/config');
 const { getRandomGif } = require('./src/findRandomGifs');
 const getYandexGif = require('./src/getYandexGif');
@@ -17,9 +20,17 @@ function logError(label, error) {
     status: error.status, description: error.response?.body?.description || error.code || 'Request failed',
   });
 }
+const localDate = new Intl.DateTimeFormat('sv-SE', { timeZone: TIME_ZONE });
+
 function skipHoliday(force) {
-  const date = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date());
-  if (!force && calendar.holidays.includes(date)) {
+  if (force) return false;
+  const date = localDate.format(new Date());
+  const calendar = calendars[date.slice(0, 4)];
+  if (!calendar) {
+    console.warn(`${date}: missing calendar, skipping`);
+    return true;
+  }
+  if (calendar.holidays.includes(date)) {
     console.log(`${date}: holiday, skipping`);
     return true;
   }
